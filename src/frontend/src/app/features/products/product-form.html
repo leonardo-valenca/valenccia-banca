@@ -1,0 +1,327 @@
+<a
+  routerLink="/produtos"
+  class="mb-3 inline-block text-sm font-medium text-primary hover:underline"
+>
+  Voltar para produtos
+</a>
+
+@if (loading()) {
+  <p class="text-surface-600" role="status">Carregando…</p>
+} @else if (loadError(); as message) {
+  <p-message severity="error" class="block">
+    <span>{{ message }}</span>
+    <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+      Tentar novamente
+    </button>
+  </p-message>
+} @else {
+  <div class="mb-5 flex flex-wrap items-center gap-3">
+    <h1 class="text-2xl font-semibold">{{ isNew ? 'Novo produto' : product()?.name }}</h1>
+    @if (product(); as current) {
+      <p-tag
+        [severity]="current.isActive ? 'success' : 'secondary'"
+        [value]="current.isActive ? 'Ativo' : 'Inativo'"
+      />
+      @if (canEdit()) {
+        <div class="ml-auto flex flex-wrap gap-2">
+          <button
+            pButton
+            type="button"
+            outlined
+            [severity]="current.isActive ? 'secondary' : 'primary'"
+            (click)="confirmProductStatus(current)"
+          >
+            {{ current.isActive ? 'Inativar' : 'Ativar' }}
+          </button>
+          <button
+            pButton
+            type="button"
+            outlined
+            severity="danger"
+            (click)="confirmDeleteProduct(current)"
+          >
+            Excluir
+          </button>
+        </div>
+      }
+    }
+  </div>
+
+  @if (isNew && !hasActiveCategory()) {
+    <p-message severity="warn" class="block">
+      Cadastre uma categoria antes de criar produtos.
+      <a routerLink="/categorias" class="ml-1 font-semibold underline">Ir para categorias</a>
+    </p-message>
+  } @else {
+    <form
+      id="product-form"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+      class="mb-6 rounded-xl border border-surface-200 bg-surface-0 p-5 sm:p-6"
+      aria-labelledby="product-fields-title"
+    >
+      <h2 id="product-fields-title" class="mb-4 text-lg font-semibold">Dados do produto</h2>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="flex flex-col gap-2">
+          <label for="product-model-code" class="font-medium">Código do modelo</label>
+          <input
+            pInputText
+            id="product-model-code"
+            formControlName="modelCode"
+            class="uppercase"
+            maxlength="50"
+            autocomplete="off"
+            placeholder="Como BL001"
+            fluid
+            [invalid]="isInvalid(form.controls.modelCode)"
+            [attr.aria-invalid]="isInvalid(form.controls.modelCode)"
+            aria-describedby="product-model-code-hint"
+          />
+          @if (isInvalid(form.controls.modelCode)) {
+            <p-message severity="error" size="small" variant="simple">
+              Informe o código com letras sem acento e números, separados por hífen, com até 50
+              caracteres.
+            </p-message>
+          }
+          <small id="product-model-code-hint" class="text-surface-600">
+            {{
+              isNew
+                ? 'Identifica o modelo nas planilhas e não pode ser alterado depois.'
+                : 'O código do modelo não muda depois do cadastro.'
+            }}
+          </small>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="product-name" class="font-medium">Nome</label>
+          <input
+            pInputText
+            id="product-name"
+            formControlName="name"
+            autocomplete="off"
+            fluid
+            [invalid]="isInvalid(form.controls.name)"
+            [attr.aria-invalid]="isInvalid(form.controls.name)"
+            [attr.aria-describedby]="isInvalid(form.controls.name) ? 'product-name-error' : null"
+          />
+          @if (isInvalid(form.controls.name)) {
+            <p-message id="product-name-error" severity="error" size="small" variant="simple">
+              Informe o nome, com até 100 caracteres.
+            </p-message>
+          }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="product-category" class="font-medium">Categoria</label>
+          <p-select
+            inputId="product-category"
+            formControlName="categoryId"
+            [options]="categoryOptions()"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Escolha a categoria"
+            fluid
+            [invalid]="isInvalid(form.controls.categoryId)"
+          />
+          @if (isInvalid(form.controls.categoryId)) {
+            <p-message severity="error" size="small" variant="simple"
+              >Escolha a categoria.</p-message
+            >
+          }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="product-price" class="font-medium">Preço de venda</label>
+          <p-inputnumber
+            inputId="product-price"
+            formControlName="price"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            [min]="0"
+            [max]="999999.99"
+            fluid
+            [invalid]="isInvalid(form.controls.price)"
+          />
+          @if (isInvalid(form.controls.price)) {
+            <p-message severity="error" size="small" variant="simple">
+              Informe um preço maior que zero.
+            </p-message>
+          }
+        </div>
+
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="product-description" class="font-medium">
+            Descrição <span class="font-normal text-surface-600">(opcional)</span>
+          </label>
+          <textarea
+            pTextarea
+            id="product-description"
+            formControlName="description"
+            rows="3"
+            maxlength="500"
+            fluid
+          ></textarea>
+        </div>
+      </div>
+
+      @if (formError(); as message) {
+        <p-message severity="error" class="mt-5 block">{{ message }}</p-message>
+      }
+
+      @if (!isNew && canEdit()) {
+        <div class="mt-5 flex justify-end">
+          <button pButton type="submit" [loading]="saving()" [disabled]="saving() || form.pristine">
+            Salvar alterações
+          </button>
+        </div>
+      }
+    </form>
+
+    @if (product(); as current) {
+      <section
+        class="mb-6 rounded-xl border border-surface-200 bg-surface-0 p-5 sm:p-6"
+        aria-labelledby="variants-title"
+      >
+        <h2 id="variants-title" class="mb-4 text-lg font-semibold">
+          Variantes ({{ current.variants.length }})
+        </h2>
+        <div class="overflow-x-auto">
+          <p-table [value]="current.variants" dataKey="id" [tableStyle]="{ 'min-width': '48rem' }">
+            <ng-template #header>
+              <tr>
+                <th scope="col">Cor</th>
+                <th scope="col">Tamanho</th>
+                <th scope="col">SKU</th>
+                <th scope="col" class="text-right">Saldo</th>
+                <th scope="col">Situação</th>
+                <th scope="col"><span class="sr-only">Ações</span></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-variant>
+              <tr>
+                <td>{{ variant.color }}</td>
+                <td>{{ variant.size }}</td>
+                <td class="font-mono text-sm">{{ variant.sku }}</td>
+                <td class="text-right font-semibold">{{ variant.stockQuantity }}</td>
+                <td>
+                  <p-tag
+                    [severity]="variant.isActive ? 'success' : 'secondary'"
+                    [value]="variant.isActive ? 'Ativa' : 'Inativa'"
+                  />
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <a
+                    pButton
+                    size="small"
+                    text
+                    severity="secondary"
+                    routerLink="/estoque/movimentacoes"
+                    [queryParams]="{ variantId: variant.id, sku: variant.sku }"
+                    [attr.aria-label]="'Histórico de ' + variant.color + ' ' + variant.size"
+                  >
+                    Histórico
+                  </a>
+                  @if (canEdit()) {
+                    <button
+                      pButton
+                      type="button"
+                      size="small"
+                      text
+                      severity="secondary"
+                      [attr.aria-label]="
+                        (variant.isActive ? 'Inativar ' : 'Ativar ') +
+                        variant.color +
+                        ' ' +
+                        variant.size
+                      "
+                      (click)="confirmVariantStatus(variant)"
+                    >
+                      {{ variant.isActive ? 'Inativar' : 'Ativar' }}
+                    </button>
+                    <button
+                      pButton
+                      type="button"
+                      size="small"
+                      text
+                      severity="danger"
+                      [attr.aria-label]="'Excluir ' + variant.color + ' ' + variant.size"
+                      (click)="confirmDeleteVariant(variant)"
+                    >
+                      Excluir
+                    </button>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="6" class="text-surface-600">
+                  Este produto ainda não tem variantes.
+                  @if (canEdit()) {
+                    Monte a grade abaixo.
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </section>
+    }
+
+    @if (canEdit()) {
+      <section
+        class="mb-6 rounded-xl border border-surface-200 bg-surface-0 p-5 sm:p-6"
+        aria-labelledby="grid-title"
+      >
+        <h2 id="grid-title" class="mb-1 text-lg font-semibold">
+          {{ isNew ? 'Grade de variantes' : 'Adicionar variantes' }}
+        </h2>
+        <p class="mb-5 text-surface-600">
+          Cada cor escolhida é combinada com cada tamanho escolhido.
+        </p>
+
+        <app-variant-grid
+          [modelCode]="gridModelCode()"
+          [knownColors]="variantValues().colors"
+          [knownSizes]="variantValues().sizes"
+          [existingVariants]="product()?.variants ?? []"
+        />
+
+        @if (!isNew) {
+          @if (variantsError(); as message) {
+            <p-message severity="error" class="mt-5 block">{{ message }}</p-message>
+          }
+          <div class="mt-5 flex justify-end">
+            <button
+              pButton
+              type="button"
+              [loading]="addingVariants()"
+              [disabled]="addingVariants() || !grid()?.rows()?.length || !grid()?.valid()"
+              (click)="addVariants()"
+            >
+              Adicionar variantes
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    @if (isNew) {
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <a pButton routerLink="/produtos" severity="secondary" outlined>Cancelar</a>
+        <button
+          pButton
+          type="submit"
+          form="product-form"
+          [loading]="saving()"
+          [disabled]="saving()"
+        >
+          Salvar produto
+        </button>
+      </div>
+    }
+  }
+}

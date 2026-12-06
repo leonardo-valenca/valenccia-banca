@@ -1,0 +1,111 @@
+<section
+  class="mb-6 max-w-lg rounded-xl border border-surface-200 bg-surface-0 p-6 shadow-sm sm:p-8"
+  aria-labelledby="store-settings-title"
+>
+  <h1 id="store-settings-title" class="mb-6 text-2xl font-semibold">Loja</h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <label for="store-name" class="font-medium">Nome da loja</label>
+      <input
+        pInputText
+        id="store-name"
+        formControlName="name"
+        autocomplete="organization"
+        fluid
+        aria-describedby="store-name-hint"
+        [invalid]="nameInvalid"
+        [attr.aria-invalid]="nameInvalid"
+      />
+      <small id="store-name-hint" class="text-surface-600">
+        Aparece no topo da tela para todos os usuários da loja.
+      </small>
+      @if (nameInvalid) {
+        <p-message severity="error" size="small" variant="simple">
+          Informe o nome da loja, com até 100 caracteres.
+        </p-message>
+      }
+    </div>
+
+    @if (errorMessage(); as message) {
+      <p-message severity="error">{{ message }}</p-message>
+    }
+
+    <div class="flex justify-end">
+      <button
+        pButton
+        type="submit"
+        [loading]="submitting()"
+        [disabled]="submitting() || form.pristine"
+      >
+        Salvar
+      </button>
+    </div>
+  </form>
+</section>
+
+<section
+  class="max-w-lg rounded-xl border border-surface-200 bg-surface-0 p-6 shadow-sm sm:p-8"
+  aria-labelledby="low-stock-title"
+>
+  <h2 id="low-stock-title" class="mb-6 text-xl font-semibold">Estoque baixo</h2>
+
+  @if (thresholdLoadError(); as message) {
+    <p-message severity="error" class="mb-5 block">
+      <span>{{ message }}</span>
+      <button pButton type="button" text size="small" class="ml-2" (click)="loadThreshold()">
+        Tentar novamente
+      </button>
+    </p-message>
+  }
+
+  <form
+    [formGroup]="thresholdForm"
+    (ngSubmit)="submitThreshold()"
+    novalidate
+    class="flex flex-col gap-5"
+    [attr.aria-busy]="thresholdLoading()"
+  >
+    <div class="flex flex-col gap-2">
+      <label for="low-stock-threshold" class="font-medium">
+        Avisar quando a variante tiver menos de
+      </label>
+      <p-inputnumber
+        inputId="low-stock-threshold"
+        formControlName="lowStockThreshold"
+        [min]="0"
+        [max]="maxLowStockThreshold"
+        [useGrouping]="false"
+        suffix=" peças"
+        fluid
+        ariaDescribedBy="low-stock-threshold-hint"
+        [invalid]="thresholdInvalid"
+      />
+      <small id="low-stock-threshold-hint" class="text-surface-600">
+        As variantes ativas abaixo do limite aparecem na visão geral e no filtro Estoque baixo da
+        tela de estoque. Com 2, aparecem as que estão na última peça ou esgotadas. Use 0 para
+        desligar o aviso.
+      </small>
+      @if (thresholdInvalid) {
+        <p-message severity="error" size="small" variant="simple">
+          Informe um limite de 0 a {{ maxLowStockThreshold }} peças.
+        </p-message>
+      }
+    </div>
+
+    @if (thresholdErrorMessage(); as message) {
+      <p-message severity="error">{{ message }}</p-message>
+    }
+
+    <div class="flex justify-end">
+      <button
+        pButton
+        type="submit"
+        [loading]="thresholdSubmitting()"
+        [disabled]="thresholdForm.disabled || thresholdSubmitting() || thresholdForm.pristine"
+      >
+        Salvar
+      </button>
+    </div>
+  </form>
+</section>

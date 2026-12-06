@@ -1,0 +1,149 @@
+<div class="flex flex-col gap-6">
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 font-medium">Cores</legend>
+    @if (colorOptions().length > 0) {
+      <div class="flex flex-wrap gap-2">
+        @for (color of colorOptions(); track color) {
+          <button
+            pButton
+            type="button"
+            size="small"
+            [outlined]="!isColorSelected(color)"
+            [attr.aria-pressed]="isColorSelected(color)"
+            (click)="toggleColor(color)"
+          >
+            {{ color }}
+          </button>
+        }
+      </div>
+    }
+    <div class="flex flex-wrap gap-2">
+      <input
+        #newColor
+        pInputText
+        class="w-full sm:w-64"
+        maxlength="30"
+        aria-label="Nova cor"
+        placeholder="Nova cor, como Azul marinho"
+        (keydown.enter)="$event.preventDefault(); addColor(newColor)"
+      />
+      <button pButton type="button" severity="secondary" outlined (click)="addColor(newColor)">
+        Adicionar cor
+      </button>
+    </div>
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-2 font-medium">Tamanhos</legend>
+    <div class="flex flex-wrap gap-2">
+      @for (size of sizeOptions(); track size) {
+        <button
+          pButton
+          type="button"
+          size="small"
+          class="min-w-12"
+          [outlined]="!isSizeSelected(size)"
+          [attr.aria-pressed]="isSizeSelected(size)"
+          (click)="toggleSize(size)"
+        >
+          {{ size }}
+        </button>
+      }
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <input
+        #newSize
+        pInputText
+        class="w-full sm:w-64"
+        maxlength="10"
+        aria-label="Novo tamanho"
+        placeholder="Outro tamanho, como 38"
+        (keydown.enter)="$event.preventDefault(); addSize(newSize)"
+      />
+      <button pButton type="button" severity="secondary" outlined (click)="addSize(newSize)">
+        Adicionar tamanho
+      </button>
+    </div>
+  </fieldset>
+
+  @if (rows().length > 0) {
+    <div class="overflow-x-auto rounded-lg border border-surface-200">
+      <table class="w-full min-w-lg text-left">
+        <caption class="sr-only">
+          Variantes que serão criadas
+        </caption>
+        <thead class="bg-surface-50 text-sm text-surface-700">
+          <tr>
+            <th scope="col" class="px-3 py-2 font-semibold">Cor</th>
+            <th scope="col" class="px-3 py-2 font-semibold">Tamanho</th>
+            <th scope="col" class="px-3 py-2 font-semibold">SKU</th>
+            <th scope="col" class="w-36 px-3 py-2 font-semibold">Estoque inicial</th>
+            <th scope="col" class="px-3 py-2"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.key) {
+            <tr class="border-t border-surface-200 align-top">
+              <td class="px-3 py-2">{{ row.color }}</td>
+              <td class="px-3 py-2">{{ row.size }}</td>
+              <td class="px-3 py-2">
+                <input
+                  pInputText
+                  pSize="small"
+                  class="w-full uppercase"
+                  maxlength="30"
+                  [value]="skuInput(row)"
+                  [invalid]="row.skuError !== null"
+                  [attr.aria-invalid]="row.skuError !== null"
+                  [attr.aria-label]="'SKU de ' + row.color + ' ' + row.size"
+                  (input)="setSku(row.key, $any($event.target).value)"
+                />
+                @if (row.skuError) {
+                  <small class="mt-1 block text-red-700">{{ row.skuError }}</small>
+                }
+              </td>
+              <td class="px-3 py-2">
+                <input
+                  pInputText
+                  pSize="small"
+                  class="w-full text-right"
+                  inputmode="numeric"
+                  maxlength="4"
+                  placeholder="0"
+                  [value]="stockInput(row)"
+                  [invalid]="row.stockError !== null"
+                  [attr.aria-invalid]="row.stockError !== null"
+                  [attr.aria-label]="'Estoque inicial de ' + row.color + ' ' + row.size"
+                  (input)="setInitialStock(row.key, $any($event.target).value)"
+                />
+                @if (row.stockError) {
+                  <small class="mt-1 block text-red-700">{{ row.stockError }}</small>
+                }
+              </td>
+              <td class="px-3 py-2 text-right">
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  text
+                  severity="secondary"
+                  [attr.aria-label]="'Remover ' + row.color + ' ' + row.size"
+                  (click)="removeRow(row.key)"
+                >
+                  Remover
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-surface-600" aria-live="polite">
+      {{ rows().length }} {{ rows().length === 1 ? 'variante' : 'variantes' }}. O SKU sugerido pode
+      ser alterado. O estoque inicial é registrado como entrada; deixe em branco para começar com
+      saldo zero.
+    </p>
+  } @else {
+    <p class="text-surface-600">Escolha ao menos uma cor e um tamanho para montar a grade.</p>
+  }
+</div>

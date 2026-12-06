@@ -1,0 +1,104 @@
+<p-dialog
+  header="Novo cliente"
+  [modal]="true"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  (onShow)="prepare()"
+  [style]="{ width: '30rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="quick-customer-name" class="font-medium">Nome</label>
+      <input
+        pInputText
+        id="quick-customer-name"
+        formControlName="name"
+        autocomplete="off"
+        maxlength="100"
+        fluid
+        [invalid]="isInvalid(form.controls.name)"
+        [attr.aria-invalid]="isInvalid(form.controls.name)"
+      />
+      @if (isInvalid(form.controls.name)) {
+        <p-message severity="error" size="small" variant="simple">
+          Informe o nome, com até 100 caracteres.
+        </p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="quick-customer-phone" class="font-medium">
+        Telefone <span class="font-normal text-surface-600">(opcional)</span>
+      </label>
+      <input
+        pInputText
+        id="quick-customer-phone"
+        formControlName="phone"
+        type="tel"
+        inputmode="tel"
+        autocomplete="off"
+        maxlength="30"
+        placeholder="(51) 99999-9999"
+        fluid
+        [invalid]="isInvalid(form.controls.phone)"
+        [attr.aria-invalid]="isInvalid(form.controls.phone)"
+      />
+      @if (isInvalid(form.controls.phone)) {
+        <p-message severity="error" size="small" variant="simple">
+          Informe o telefone com DDD, como (51) 99999-9999.
+        </p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="quick-customer-email" class="font-medium">
+        E-mail <span class="font-normal text-surface-600">(opcional)</span>
+      </label>
+      <input
+        pInputText
+        id="quick-customer-email"
+        formControlName="email"
+        type="email"
+        autocomplete="off"
+        maxlength="256"
+        fluid
+        [invalid]="isInvalid(form.controls.email)"
+        [attr.aria-invalid]="isInvalid(form.controls.email)"
+      />
+      @if (isInvalid(form.controls.email)) {
+        <p-message severity="error" size="small" variant="simple">
+          Informe um e-mail válido.
+        </p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span id="quick-customer-consent-label" class="font-medium">Aceita contato comercial?</span>
+      <p-selectbutton
+        formControlName="acceptsCommercialContact"
+        [options]="consentOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        ariaLabelledBy="quick-customer-consent-label"
+      />
+      <small class="text-surface-600">
+        Se o cliente autoriza a loja a enviar ofertas e novidades pelos contatos informados.
+      </small>
+    </div>
+
+    @if (formError(); as message) {
+      <p-message severity="error">{{ message }}</p-message>
+    }
+
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <button pButton type="button" severity="secondary" outlined (click)="visible.set(false)">
+        Cancelar
+      </button>
+      <button pButton type="submit" [loading]="saving()" [disabled]="saving()">
+        Cadastrar e usar na venda
+      </button>
+    </div>
+  </form>
+</p-dialog>

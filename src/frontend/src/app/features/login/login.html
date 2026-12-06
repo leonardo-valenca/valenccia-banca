@@ -1,0 +1,84 @@
+<main class="flex min-h-screen items-center justify-center p-4">
+  <section
+    class="w-full max-w-sm rounded-xl border border-surface-200 bg-surface-0 p-8 shadow-sm"
+    aria-labelledby="login-title"
+  >
+    <p class="mb-2 text-sm font-bold tracking-widest text-primary">VALENCCIA</p>
+    <h1 id="login-title" class="mb-6 text-2xl font-semibold">Entrar</h1>
+
+    @if (passwordChanged) {
+      <p-message severity="success" class="mb-5 block">
+        Senha alterada. Entre novamente com a nova senha.
+      </p-message>
+    }
+
+    @if (passwordReset) {
+      <p-message severity="success" class="mb-5 block">
+        Senha redefinida. Entre com a nova senha.
+      </p-message>
+    }
+
+    @if (sessionExpired) {
+      <p-message severity="warn" class="mb-5 block">
+        Sua sessão foi encerrada. Entre novamente para continuar.
+      </p-message>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <label for="email" class="font-medium">E-mail</label>
+        <input
+          pInputText
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          fluid
+          [invalid]="isInvalid(form.controls.email)"
+          [attr.aria-invalid]="isInvalid(form.controls.email)"
+          [attr.aria-describedby]="isInvalid(form.controls.email) ? 'email-error' : null"
+        />
+        @if (isInvalid(form.controls.email)) {
+          <p-message id="email-error" severity="error" size="small" variant="simple">
+            Informe um e-mail válido.
+          </p-message>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="password" class="font-medium">Senha</label>
+        <input
+          pInputText
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          fluid
+          [invalid]="isInvalid(form.controls.password)"
+          [attr.aria-invalid]="isInvalid(form.controls.password)"
+          [attr.aria-describedby]="isInvalid(form.controls.password) ? 'password-error' : null"
+        />
+        @if (isInvalid(form.controls.password)) {
+          <p-message id="password-error" severity="error" size="small" variant="simple">
+            Informe a senha.
+          </p-message>
+        }
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p-message severity="error">{{ message }}</p-message>
+      }
+
+      <button pButton type="submit" fluid [loading]="submitting()" [disabled]="submitting()">
+        Entrar
+      </button>
+    </form>
+
+    <a
+      routerLink="/esqueci-minha-senha"
+      class="mt-5 block text-center text-sm font-medium text-primary hover:underline"
+    >
+      Esqueci minha senha
+    </a>
+  </section>
+</main>

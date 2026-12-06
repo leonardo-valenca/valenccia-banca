@@ -1,0 +1,195 @@
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Usuários</h1>
+  <button pButton type="button" (click)="openCreateDialog()">Novo usuário</button>
+</div>
+
+@if (loadError(); as message) {
+  <p-message severity="error" class="mb-4 block">
+    <span>{{ message }}</span>
+    <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+      Tentar novamente
+    </button>
+  </p-message>
+}
+
+<div class="overflow-x-auto rounded-xl border border-surface-200 bg-surface-0">
+  <p-table
+    [value]="users()"
+    [loading]="loading()"
+    dataKey="id"
+    [tableStyle]="{ 'min-width': '44rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Nome</th>
+        <th scope="col">E-mail</th>
+        <th scope="col">Perfil</th>
+        <th scope="col">Situação</th>
+        <th scope="col"><span class="sr-only">Ações</span></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-user>
+      <tr>
+        <td>{{ user.name }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ roleLabel(user.role) }}</td>
+        <td>
+          <p-tag
+            [severity]="user.isActive ? 'success' : 'secondary'"
+            [value]="user.isActive ? 'Ativo' : 'Inativo'"
+          />
+        </td>
+        <td class="text-right">
+          @if (user.id !== currentUserId()) {
+            <button
+              pButton
+              type="button"
+              size="small"
+              outlined
+              [severity]="user.isActive ? 'danger' : 'secondary'"
+              [attr.aria-label]="(user.isActive ? 'Desativar ' : 'Ativar ') + user.name"
+              (click)="confirmStatusChange(user)"
+            >
+              {{ user.isActive ? 'Desativar' : 'Ativar' }}
+            </button>
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5" class="text-surface-600">Nenhum usuário cadastrado.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  header="Novo usuário"
+  [modal]="true"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="user-name" class="font-medium">Nome</label>
+      <input
+        pInputText
+        id="user-name"
+        formControlName="name"
+        autocomplete="off"
+        fluid
+        [invalid]="isInvalid(form.controls.name)"
+        [attr.aria-invalid]="isInvalid(form.controls.name)"
+        [attr.aria-describedby]="isInvalid(form.controls.name) ? 'user-name-error' : null"
+      />
+      @if (isInvalid(form.controls.name)) {
+        <p-message id="user-name-error" severity="error" size="small" variant="simple">
+          Informe o nome, com até 100 caracteres.
+        </p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="user-email" class="font-medium">E-mail</label>
+      <input
+        pInputText
+        id="user-email"
+        type="email"
+        formControlName="email"
+        autocomplete="off"
+        fluid
+        [invalid]="isInvalid(form.controls.email)"
+        [attr.aria-invalid]="isInvalid(form.controls.email)"
+        [attr.aria-describedby]="isInvalid(form.controls.email) ? 'user-email-error' : null"
+      />
+      @if (isInvalid(form.controls.email)) {
+        <p-message id="user-email-error" severity="error" size="small" variant="simple">
+          Informe um e-mail válido.
+        </p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="user-role" class="font-medium">Perfil</label>
+      <p-select
+        inputId="user-role"
+        formControlName="role"
+        [options]="roleOptions"
+        optionLabel="label"
+        optionValue="value"
+        fluid
+      />
+      <small class="text-surface-600">
+        Administradores também gerenciam usuários e os dados da loja.
+      </small>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="user-password" class="font-medium">Senha inicial</label>
+      <input
+        pInputText
+        id="user-password"
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        fluid
+        aria-describedby="user-password-hint"
+        [invalid]="isInvalid(form.controls.password)"
+        [attr.aria-invalid]="isInvalid(form.controls.password)"
+      />
+      <small id="user-password-hint" class="text-surface-600">
+        Pelo menos 8 caracteres, com letra maiúscula, letra minúscula, número e símbolo. Informe a
+        senha à pessoa; ela poderá trocá-la depois.
+      </small>
+      @if (isInvalid(form.controls.password)) {
+        <p-message severity="error" size="small" variant="simple">
+          A senha não atende aos requisitos acima.
+        </p-message>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="user-confirm-password" class="font-medium">Confirme a senha inicial</label>
+      <input
+        pInputText
+        id="user-confirm-password"
+        type="password"
+        formControlName="confirmPassword"
+        autocomplete="new-password"
+        fluid
+        [invalid]="passwordsMismatch()"
+        [attr.aria-invalid]="passwordsMismatch()"
+        [attr.aria-describedby]="passwordsMismatch() ? 'user-confirm-password-error' : null"
+      />
+      @if (passwordsMismatch()) {
+        <p-message id="user-confirm-password-error" severity="error" size="small" variant="simple">
+          As senhas não coincidem.
+        </p-message>
+      }
+    </div>
+
+    @if (formError(); as message) {
+      <p-message severity="error">{{ message }}</p-message>
+    }
+
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        outlined
+        (click)="dialogVisible.set(false)"
+      >
+        Cancelar
+      </button>
+      <button pButton type="submit" [loading]="submitting()" [disabled]="submitting()">
+        Salvar
+      </button>
+    </div>
+  </form>
+</p-dialog>

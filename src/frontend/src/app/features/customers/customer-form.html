@@ -1,0 +1,228 @@
+<a
+  routerLink="/clientes"
+  class="mb-3 inline-block text-sm font-medium text-primary hover:underline"
+>
+  Voltar para clientes
+</a>
+
+@if (loading()) {
+  <p class="text-surface-600" role="status">Carregando…</p>
+} @else if (loadError(); as message) {
+  <p-message severity="error" class="block">
+    <span>{{ message }}</span>
+    <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+      Tentar novamente
+    </button>
+  </p-message>
+} @else {
+  <div class="mb-5 flex flex-wrap items-center gap-3">
+    <h1 class="text-2xl font-semibold">{{ isNew ? 'Novo cliente' : customer()?.name }}</h1>
+    @if (customer(); as current) {
+      @if (current.isAnonymized) {
+        <p-tag severity="secondary" value="Anonimizado" />
+      } @else {
+        <p-tag
+          [severity]="current.isActive ? 'success' : 'secondary'"
+          [value]="current.isActive ? 'Ativo' : 'Inativo'"
+        />
+        <div class="ml-auto flex flex-wrap gap-2">
+          <button
+            pButton
+            type="button"
+            outlined
+            [severity]="current.isActive ? 'secondary' : 'primary'"
+            (click)="confirmStatus(current)"
+          >
+            {{ current.isActive ? 'Inativar' : 'Ativar' }}
+          </button>
+          @if (canErase()) {
+            <button
+              pButton
+              type="button"
+              outlined
+              severity="danger"
+              (click)="confirmAnonymize(current)"
+            >
+              Anonimizar
+            </button>
+            <button
+              pButton
+              type="button"
+              outlined
+              severity="danger"
+              (click)="confirmDelete(current)"
+            >
+              Excluir
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  @if (customer()?.isAnonymized) {
+    <p-message severity="info" class="mb-5 block">
+      Os dados pessoais deste cliente foram apagados. O cadastro fica apenas para manter as compras
+      no histórico da loja.
+    </p-message>
+  }
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    novalidate
+    class="rounded-xl border border-surface-200 bg-surface-0 p-5 sm:p-6"
+    aria-labelledby="customer-fields-title"
+  >
+    <h2 id="customer-fields-title" class="mb-4 text-lg font-semibold">Dados do cliente</h2>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      <div class="flex flex-col gap-2 md:col-span-2">
+        <label for="customer-name" class="font-medium">Nome</label>
+        <input
+          pInputText
+          id="customer-name"
+          formControlName="name"
+          autocomplete="off"
+          maxlength="100"
+          fluid
+          [invalid]="isInvalid(form.controls.name)"
+          [attr.aria-invalid]="isInvalid(form.controls.name)"
+          [attr.aria-describedby]="isInvalid(form.controls.name) ? 'customer-name-error' : null"
+        />
+        @if (isInvalid(form.controls.name)) {
+          <p-message id="customer-name-error" severity="error" size="small" variant="simple">
+            Informe o nome, com até 100 caracteres.
+          </p-message>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="customer-phone" class="font-medium">
+          Telefone <span class="font-normal text-surface-600">(opcional)</span>
+        </label>
+        <input
+          pInputText
+          id="customer-phone"
+          formControlName="phone"
+          type="tel"
+          inputmode="tel"
+          autocomplete="off"
+          maxlength="30"
+          placeholder="(51) 99999-9999"
+          fluid
+          [invalid]="isInvalid(form.controls.phone)"
+          [attr.aria-invalid]="isInvalid(form.controls.phone)"
+          [attr.aria-describedby]="isInvalid(form.controls.phone) ? 'customer-phone-error' : null"
+        />
+        @if (isInvalid(form.controls.phone)) {
+          <p-message id="customer-phone-error" severity="error" size="small" variant="simple">
+            Informe o telefone com DDD, como (51) 99999-9999.
+          </p-message>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="customer-email" class="font-medium">
+          E-mail <span class="font-normal text-surface-600">(opcional)</span>
+        </label>
+        <input
+          pInputText
+          id="customer-email"
+          formControlName="email"
+          type="email"
+          autocomplete="off"
+          maxlength="256"
+          fluid
+          [invalid]="isInvalid(form.controls.email)"
+          [attr.aria-invalid]="isInvalid(form.controls.email)"
+          [attr.aria-describedby]="isInvalid(form.controls.email) ? 'customer-email-error' : null"
+        />
+        @if (isInvalid(form.controls.email)) {
+          <p-message id="customer-email-error" severity="error" size="small" variant="simple">
+            Informe um e-mail válido.
+          </p-message>
+        }
+      </div>
+    </div>
+
+    <section class="mt-6 border-t border-surface-200 pt-5" aria-labelledby="customer-contact-title">
+      <h3 id="customer-contact-title" class="mb-1 font-semibold">Contato comercial</h3>
+      <p class="mb-4 text-sm text-surface-600">
+        Registre se o cliente autoriza a loja a enviar ofertas e novidades pelos contatos
+        informados. A autorização pode ser retirada a qualquer momento.
+      </p>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="flex flex-col gap-2">
+          <span id="customer-consent-label" class="font-medium">Aceita contato comercial?</span>
+          <p-selectbutton
+            formControlName="acceptsCommercialContact"
+            [options]="consentOptions"
+            optionLabel="label"
+            optionValue="value"
+            [allowEmpty]="false"
+            ariaLabelledBy="customer-consent-label"
+          />
+          @if (customer(); as current) {
+            <small class="text-surface-600" data-testid="consent-record">
+              {{ current.acceptsCommercialContact ? 'Autorização' : 'Recusa' }} registrada em
+              {{ current.commercialContactRecordedAtUtc | date: 'dd/MM/yyyy HH:mm' }} por
+              {{ current.commercialContactRecordedByName }}.
+            </small>
+          }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="customer-channel" class="font-medium">
+            Canal preferido <span class="font-normal text-surface-600">(opcional)</span>
+          </label>
+          <p-select
+            inputId="customer-channel"
+            formControlName="preferredChannel"
+            [options]="channelOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sem preferência"
+            [showClear]="true"
+            fluid
+            [invalid]="channelInvalid"
+          />
+          @if (channelInvalid) {
+            <p-message severity="error" size="small" variant="simple">
+              Informe o telefone ou o e-mail deste canal.
+            </p-message>
+          }
+        </div>
+      </div>
+    </section>
+
+    @if (formError(); as message) {
+      <p-message severity="error" class="mt-5 block">{{ message }}</p-message>
+    }
+
+    @if (!customer()?.isAnonymized) {
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        @if (isNew) {
+          <a pButton routerLink="/clientes" severity="secondary" outlined>Cancelar</a>
+        }
+        <button
+          pButton
+          type="submit"
+          [loading]="saving()"
+          [disabled]="saving() || (!isNew && form.pristine)"
+        >
+          {{ isNew ? 'Salvar cliente' : 'Salvar alterações' }}
+        </button>
+      </div>
+    }
+  </form>
+
+  @if (customer(); as current) {
+    <app-customer-purchase-history
+      class="mt-6 block"
+      [customerId]="current.id"
+      [summary]="current.purchases"
+    />
+  }
+}

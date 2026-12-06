@@ -1,0 +1,114 @@
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Produtos</h1>
+  @if (canCreate()) {
+    <div class="flex flex-wrap gap-2">
+      <a pButton routerLink="/produtos/importar" severity="secondary" outlined>
+        Importar planilha
+      </a>
+      <a pButton routerLink="/produtos/novo">Novo produto</a>
+    </div>
+  }
+</div>
+
+<div class="mb-4 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+  <div class="flex flex-col gap-1">
+    <label for="product-search" class="text-sm font-medium">Buscar</label>
+    <input
+      pInputText
+      id="product-search"
+      type="search"
+      [formControl]="search"
+      placeholder="Nome, código do modelo ou SKU"
+      autocomplete="off"
+      fluid
+    />
+  </div>
+  <div class="flex flex-col gap-1">
+    <label for="product-category-filter" class="text-sm font-medium">Categoria</label>
+    <p-select
+      inputId="product-category-filter"
+      [formControl]="categoryId"
+      [options]="categoryOptions()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todas"
+      [showClear]="true"
+      fluid
+    />
+  </div>
+  <div class="flex flex-col gap-1">
+    <label for="product-status-filter" class="text-sm font-medium">Situação</label>
+    <p-select
+      inputId="product-status-filter"
+      [formControl]="status"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      fluid
+    />
+  </div>
+</div>
+
+@if (loadError(); as message) {
+  <p-message severity="error" class="mb-4 block">
+    <span>{{ message }}</span>
+    <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+      Tentar novamente
+    </button>
+  </p-message>
+}
+
+<div class="overflow-x-auto rounded-xl border border-surface-200 bg-surface-0">
+  <p-table
+    [value]="products()"
+    [lazy]="true"
+    (onLazyLoad)="onPage($event)"
+    [paginator]="true"
+    [rows]="pageSize"
+    [first]="first()"
+    [totalRecords]="totalCount()"
+    [loading]="loading()"
+    dataKey="id"
+    [tableStyle]="{ 'min-width': '50rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Código</th>
+        <th scope="col">Nome</th>
+        <th scope="col">Categoria</th>
+        <th scope="col" class="text-right">Preço</th>
+        <th scope="col" class="text-right">Variantes</th>
+        <th scope="col">Situação</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-product>
+      <tr>
+        <td class="font-mono text-sm">{{ product.modelCode }}</td>
+        <td>
+          <a
+            [routerLink]="['/produtos', product.id]"
+            class="font-medium text-primary hover:underline"
+          >
+            {{ product.name }}
+          </a>
+        </td>
+        <td>{{ product.categoryName }}</td>
+        <td class="text-right">{{ product.price | currency: 'BRL' }}</td>
+        <td class="text-right">{{ product.variantCount }}</td>
+        <td>
+          <p-tag
+            [severity]="product.isActive ? 'success' : 'secondary'"
+            [value]="product.isActive ? 'Ativo' : 'Inativo'"
+          />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="text-surface-600">Nenhum produto encontrado.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

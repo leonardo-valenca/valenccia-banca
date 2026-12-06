@@ -1,0 +1,177 @@
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Estoque</h1>
+  <a pButton routerLink="/estoque/movimentacoes" severity="secondary" outlined>
+    Ver movimentações
+  </a>
+</div>
+
+<div class="mb-4 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+  <div class="flex flex-col gap-1">
+    <label for="stock-search" class="text-sm font-medium">Buscar</label>
+    <input
+      pInputText
+      id="stock-search"
+      type="search"
+      [formControl]="search"
+      placeholder="Nome do produto ou SKU"
+      autocomplete="off"
+      fluid
+    />
+  </div>
+  <div class="flex flex-col gap-1">
+    <label for="stock-category-filter" class="text-sm font-medium">Categoria</label>
+    <p-select
+      inputId="stock-category-filter"
+      [formControl]="categoryId"
+      [options]="categoryOptions()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todas"
+      [showClear]="true"
+      fluid
+    />
+  </div>
+  <div class="flex flex-col gap-1">
+    <label for="stock-status-filter" class="text-sm font-medium">Situação</label>
+    <p-select
+      inputId="stock-status-filter"
+      [formControl]="status"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      fluid
+    />
+  </div>
+</div>
+
+@if (loadError(); as message) {
+  <p-message severity="error" class="mb-4 block">
+    <span>{{ message }}</span>
+    <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+      Tentar novamente
+    </button>
+  </p-message>
+}
+
+<div class="overflow-x-auto rounded-xl border border-surface-200 bg-surface-0">
+  <p-table
+    [value]="rows()"
+    [loading]="loading()"
+    dataKey="id"
+    rowGroupMode="subheader"
+    groupRowsBy="productId"
+    [tableStyle]="{ 'min-width': '48rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Cor</th>
+        <th scope="col">Tamanho</th>
+        <th scope="col">SKU</th>
+        <th scope="col" class="text-right">Saldo</th>
+        <th scope="col"><span class="sr-only">Situação</span></th>
+        <th scope="col"><span class="sr-only">Ações</span></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #groupheader let-row>
+      <tr class="bg-surface-50">
+        <th scope="rowgroup" colspan="6" class="text-left">
+          <a
+            [routerLink]="['/produtos', row.productId]"
+            class="font-semibold text-primary hover:underline"
+          >
+            {{ row.productName }}
+          </a>
+          <span class="ml-2 text-sm font-normal text-surface-600">{{ row.categoryName }}</span>
+          @if (!row.productIsActive) {
+            <p-tag severity="secondary" value="Produto inativo" class="ml-2" />
+          }
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-row>
+      <tr>
+        <td>{{ row.color }}</td>
+        <td>{{ row.size }}</td>
+        <td class="font-mono text-sm">{{ row.sku }}</td>
+        <td
+          class="text-right text-lg font-semibold"
+          [class.text-surface-500]="row.stockQuantity === 0"
+        >
+          {{ row.stockQuantity }}
+        </td>
+        <td>
+          @if (!row.isActive) {
+            <p-tag severity="secondary" value="Inativa" />
+          }
+        </td>
+        <td class="text-right whitespace-nowrap">
+          @if (canRecord()) {
+            @if (canReceive(row)) {
+              <button
+                pButton
+                type="button"
+                size="small"
+                text
+                [attr.aria-label]="'Entrada de ' + row.sku"
+                (click)="openMovement(row, 'entry')"
+              >
+                Entrada
+              </button>
+            }
+            <button
+              pButton
+              type="button"
+              size="small"
+              text
+              severity="secondary"
+              [attr.aria-label]="'Ajuste de ' + row.sku"
+              (click)="openMovement(row, 'adjustment')"
+            >
+              Ajuste
+            </button>
+          }
+          <a
+            pButton
+            size="small"
+            text
+            severity="secondary"
+            routerLink="/estoque/movimentacoes"
+            [queryParams]="{ variantId: row.id, sku: row.sku }"
+            [attr.aria-label]="'Histórico de ' + row.sku"
+          >
+            Histórico
+          </a>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="text-surface-600">
+          @if (status.value === 'lowStock') {
+            Nenhuma variante ativa com menos peças que o limite de estoque baixo da loja.
+          } @else {
+            Nenhuma variante encontrada. Os produtos e suas variantes são cadastrados em
+            <a routerLink="/produtos" class="font-medium text-primary hover:underline">Produtos</a>.
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p-paginator
+    [first]="first()"
+    [rows]="pageSize"
+    [totalRecords]="totalCount()"
+    (onPageChange)="onPage($event)"
+  />
+</div>
+
+<app-stock-movement-dialog
+  [target]="dialogTarget()"
+  [kind]="dialogKind()"
+  [(visible)]="dialogVisible"
+  (recorded)="onRecorded($event)"
+/>

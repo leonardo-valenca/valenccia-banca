@@ -1,0 +1,11 @@
+/* PrimeNG goes between base and utilities, so Tailwind utilities can override component styles. */
+@layer theme, base, primeng, components, utilities;
+
+@import 'tailwindcss';
+@import 'tailwindcss-primeui';
+
+@layer base {
+  body {
+    @apply min-h-screen bg-surface-100 text-surface-900 antialiased;
+  }
+}

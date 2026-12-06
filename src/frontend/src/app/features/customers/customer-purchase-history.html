@@ -1,0 +1,86 @@
+<section
+  class="rounded-xl border border-surface-200 bg-surface-0 p-5 sm:p-6"
+  aria-labelledby="customer-purchases-title"
+>
+  <h2 id="customer-purchases-title" class="mb-4 text-lg font-semibold">Compras</h2>
+
+  <dl class="mb-5 grid gap-4 sm:grid-cols-3" data-testid="purchase-summary">
+    <div>
+      <dt class="text-sm text-surface-600">Compras</dt>
+      <dd class="text-lg font-semibold">{{ summary().count }}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-surface-600">Total gasto</dt>
+      <dd class="text-lg font-semibold">{{ summary().total | currency: 'BRL' }}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-surface-600">Última compra</dt>
+      <dd class="text-lg font-semibold">
+        {{ summary().lastAtUtc ? (summary().lastAtUtc | date: 'dd/MM/yyyy') : 'Nenhuma' }}
+      </dd>
+    </div>
+  </dl>
+  <p class="mb-4 text-sm text-surface-600">
+    Vendas canceladas aparecem na lista, mas não entram nos totais.
+  </p>
+
+  @if (loadError(); as message) {
+    <p-message severity="error" class="mb-4 block">
+      <span>{{ message }}</span>
+      <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+        Tentar novamente
+      </button>
+    </p-message>
+  }
+
+  <div class="overflow-x-auto">
+    <p-table
+      [value]="sales()"
+      [lazy]="true"
+      (onLazyLoad)="onPage($event)"
+      [paginator]="totalCount() > pageSize"
+      [rows]="pageSize"
+      [first]="first()"
+      [totalRecords]="totalCount()"
+      [loading]="loading()"
+      dataKey="id"
+      [tableStyle]="{ 'min-width': '36rem' }"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col">Nº</th>
+          <th scope="col">Data</th>
+          <th scope="col" class="text-right">Peças</th>
+          <th scope="col" class="text-right">Total</th>
+          <th scope="col"><span class="sr-only">Situação</span></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-sale>
+        <tr>
+          <td>
+            <a [routerLink]="['/vendas', sale.id]" class="font-medium text-primary hover:underline">
+              Venda nº {{ sale.number }}
+            </a>
+          </td>
+          <td class="whitespace-nowrap">{{ sale.createdAtUtc | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="text-right">{{ sale.pieceCount }}</td>
+          <td class="text-right whitespace-nowrap" [class.line-through]="sale.isCancelled">
+            {{ sale.total | currency: 'BRL' }}
+          </td>
+          <td>
+            @if (sale.isCancelled) {
+              <p-tag severity="danger" value="Cancelada" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5" class="text-surface-600">Nenhuma compra registrada para este cliente.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

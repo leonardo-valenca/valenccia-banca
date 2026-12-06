@@ -1,0 +1,82 @@
+<div class="flex min-h-screen flex-col">
+  <header class="flex items-center gap-3 bg-primary-900 px-4 py-3 text-white sm:px-6">
+    <button
+      type="button"
+      class="rounded-md p-2 hover:bg-primary-800 lg:hidden"
+      aria-label="Abrir menu"
+      (click)="menuOpen.set(true)"
+    >
+      <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+
+    <span class="text-lg font-bold tracking-widest">VALENCCIA</span>
+    <span class="hidden truncate text-primary-100 sm:inline" data-testid="store-name">
+      {{ user()?.storeName }}
+    </span>
+
+    <div class="ml-auto flex items-center gap-2">
+      <span class="hidden text-right text-sm leading-tight md:block">
+        <span class="block font-medium">{{ user()?.name }}</span>
+        <span class="block text-primary-100">{{ roleLabel() }}</span>
+      </span>
+      <a
+        routerLink="/alterar-senha"
+        class="rounded-md px-3 py-2 text-sm hover:bg-primary-800"
+        routerLinkActive="bg-primary-800"
+      >
+        Alterar senha
+      </a>
+      <button
+        type="button"
+        class="rounded-md border border-primary-300 px-3 py-2 text-sm hover:bg-primary-800"
+        (click)="logout()"
+      >
+        Sair
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1">
+    <nav
+      class="hidden w-60 shrink-0 border-r border-surface-200 bg-surface-50 p-3 lg:block"
+      aria-label="Menu principal"
+    >
+      <ng-container [ngTemplateOutlet]="navigationLinks" />
+    </nav>
+
+    <main class="min-w-0 flex-1 p-4 sm:p-6">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<p-drawer [visible]="menuOpen()" (visibleChange)="menuOpen.set($event)" header="Menu">
+  <nav aria-label="Menu principal" class="flex flex-col gap-3">
+    <p class="text-sm text-surface-600 sm:hidden">{{ user()?.storeName }}</p>
+    <ng-container [ngTemplateOutlet]="navigationLinks" />
+  </nav>
+</p-drawer>
+
+<ng-template #navigationLinks>
+  <ul class="flex flex-col gap-1">
+    @for (item of navigation(); track item.path) {
+      <li>
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="bg-primary-100 font-semibold text-primary-900"
+          [routerLinkActiveOptions]="{ exact: item.exact }"
+          ariaCurrentWhenActive="page"
+          class="block rounded-md px-3 py-2 text-surface-800 hover:bg-surface-200"
+          (click)="menuOpen.set(false)"
+        >
+          {{ item.label }}
+        </a>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<p-toast position="top-right" />
+<p-confirmdialog />

@@ -1,0 +1,110 @@
+<p-dialog
+  [header]="header()"
+  [modal]="true"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  (onShow)="prepare()"
+  [style]="{ width: '30rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  @if (target(); as current) {
+    <p class="mb-4">
+      <span class="font-semibold">{{ current.productName }}</span>
+      {{ current.color }} {{ current.size }}
+      <span class="font-mono text-sm text-surface-600">({{ current.sku }})</span>
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-4">
+      @if (kind() === 'adjustment') {
+        <div class="flex flex-col gap-2">
+          <span id="adjustment-direction-label" class="font-medium">O ajuste vai</span>
+          <p-selectbutton
+            formControlName="direction"
+            [options]="directionOptions"
+            optionLabel="label"
+            optionValue="value"
+            [allowEmpty]="false"
+            ariaLabelledBy="adjustment-direction-label"
+          />
+        </div>
+      }
+
+      <div class="flex flex-col gap-2">
+        <label for="movement-quantity" class="font-medium">Quantidade</label>
+        <p-inputnumber
+          inputId="movement-quantity"
+          formControlName="quantity"
+          [min]="1"
+          [max]="9999"
+          [useGrouping]="false"
+          [showButtons]="true"
+          fluid
+          [invalid]="isInvalid('quantity')"
+          [ariaDescribedBy]="isInvalid('quantity') ? 'movement-quantity-error' : undefined"
+        />
+        @if (isInvalid('quantity')) {
+          <p-message id="movement-quantity-error" severity="error" size="small" variant="simple">
+            Informe uma quantidade de 1 a 9.999.
+          </p-message>
+        }
+      </div>
+
+      @if (kind() === 'adjustment') {
+        <div class="flex flex-col gap-2">
+          <label for="movement-reason" class="font-medium">Justificativa</label>
+          <textarea
+            pTextarea
+            id="movement-reason"
+            formControlName="reason"
+            rows="3"
+            [maxlength]="reasonMaxLength"
+            placeholder="Por exemplo: peça com defeito, contagem de inventário"
+            fluid
+            [invalid]="isInvalid('reason')"
+            [attr.aria-invalid]="isInvalid('reason')"
+            [attr.aria-describedby]="isInvalid('reason') ? 'movement-reason-error' : null"
+          ></textarea>
+          @if (isInvalid('reason')) {
+            <p-message id="movement-reason-error" severity="error" size="small" variant="simple">
+              Informe a justificativa do ajuste.
+            </p-message>
+          }
+        </div>
+      }
+
+      <dl
+        class="grid grid-cols-2 gap-2 rounded-lg bg-surface-50 p-3 text-sm"
+        aria-live="polite"
+        data-testid="balance-preview"
+      >
+        <dt class="text-surface-600">Saldo atual</dt>
+        <dd class="text-right font-semibold">{{ current.stockQuantity }}</dd>
+        <dt class="text-surface-600">Saldo depois</dt>
+        <dd class="text-right font-semibold" [class.text-red-700]="newBalance() < 0">
+          {{ newBalance() }}
+        </dd>
+      </dl>
+      @if (newBalance() < 0) {
+        <p-message severity="error" size="small">O saldo não pode ficar negativo.</p-message>
+      }
+
+      @if (error(); as message) {
+        <p-message severity="error">{{ message }}</p-message>
+      }
+
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button pButton type="button" severity="secondary" outlined (click)="visible.set(false)">
+          Cancelar
+        </button>
+        <button
+          pButton
+          type="submit"
+          [loading]="saving()"
+          [disabled]="saving() || newBalance() < 0"
+        >
+          {{ kind() === 'entry' ? 'Registrar entrada' : 'Confirmar ajuste' }}
+        </button>
+      </div>
+    </form>
+  }
+</p-dialog>

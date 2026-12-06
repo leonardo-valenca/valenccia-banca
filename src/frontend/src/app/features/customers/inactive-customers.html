@@ -1,0 +1,119 @@
+<a
+  routerLink="/clientes"
+  class="mb-3 inline-block text-sm font-medium text-primary hover:underline"
+>
+  Voltar para clientes
+</a>
+
+<h1 class="mb-2 text-2xl font-semibold">Clientes sem compras</h1>
+<p class="mb-5 max-w-3xl text-surface-600">
+  Clientes que já compraram na loja, mas não compram há pelo menos o número de dias escolhido.
+  Vendas canceladas não contam. Quem não aceita contato comercial aparece sem telefone e e-mail.
+</p>
+
+<div class="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+  <div class="flex flex-col gap-1">
+    <label for="inactive-days" class="text-sm font-medium">Sem comprar há pelo menos</label>
+    <p-inputnumber
+      inputId="inactive-days"
+      [formControl]="days"
+      [min]="1"
+      [max]="maxDays"
+      [useGrouping]="false"
+      suffix=" dias"
+      [invalid]="daysError() !== null"
+    />
+  </div>
+  <div class="flex items-center gap-2 pb-2">
+    <p-checkbox
+      inputId="inactive-only-accepting"
+      [formControl]="onlyAcceptingContact"
+      [binary]="true"
+    />
+    <label for="inactive-only-accepting">Só quem aceita contato comercial</label>
+  </div>
+</div>
+
+@if (daysError(); as message) {
+  <p-message severity="warn" class="mb-4 block">{{ message }}</p-message>
+}
+
+@if (loadError(); as message) {
+  <p-message severity="error" class="mb-4 block">
+    <span>{{ message }}</span>
+    <button pButton type="button" text size="small" class="ml-2" (click)="load()">
+      Tentar novamente
+    </button>
+  </p-message>
+}
+
+<div class="overflow-x-auto rounded-xl border border-surface-200 bg-surface-0">
+  <p-table
+    [value]="customers()"
+    [lazy]="true"
+    (onLazyLoad)="onPage($event)"
+    [paginator]="true"
+    [rows]="pageSize"
+    [first]="first()"
+    [totalRecords]="totalCount()"
+    [loading]="loading()"
+    dataKey="id"
+    [tableStyle]="{ 'min-width': '52rem' }"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Cliente</th>
+        <th scope="col">Última compra</th>
+        <th scope="col" class="text-right">Compras</th>
+        <th scope="col" class="text-right">Total gasto</th>
+        <th scope="col">Contato</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-customer>
+      <tr>
+        <td>
+          <a
+            [routerLink]="['/clientes', customer.id]"
+            class="font-medium text-primary hover:underline"
+          >
+            {{ customer.name }}
+          </a>
+        </td>
+        <td class="whitespace-nowrap">
+          {{ customer.lastPurchaseAtUtc | date: 'dd/MM/yyyy' }}
+          <span class="block text-sm text-surface-600">
+            há {{ daysSince(customer.lastPurchaseAtUtc) }} dias
+          </span>
+        </td>
+        <td class="text-right">{{ customer.purchaseCount }}</td>
+        <td class="text-right whitespace-nowrap">{{ customer.purchaseTotal | currency: 'BRL' }}</td>
+        <td>
+          @if (customer.acceptsCommercialContact) {
+            @if (customer.preferredChannel) {
+              <span class="block text-sm text-surface-600">
+                Prefere {{ channelLabel(customer.preferredChannel) }}
+              </span>
+            }
+            @if (customer.phone) {
+              <span class="block whitespace-nowrap">{{ formatPhone(customer.phone) }}</span>
+            }
+            @if (customer.email) {
+              <span class="block">{{ customer.email }}</span>
+            }
+          } @else {
+            <p-tag severity="secondary" value="Não aceita contato comercial" />
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5" class="text-surface-600">
+          Nenhum cliente com compras anteriores a esse período.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
