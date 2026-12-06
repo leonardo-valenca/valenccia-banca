@@ -8,7 +8,7 @@ import { ResetPassword } from './reset-password';
 
 describe('ResetPassword', () => {
   const userId = '11111111-1111-1111-1111-111111111111';
-  const token = 'Q2ZESjhBQkNEXy1lZmc';
+  const token = 'reset-link-token';
 
   let authService: { resetPassword: ReturnType<typeof vi.fn> };
   let router: Router;
